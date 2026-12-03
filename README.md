@@ -7,7 +7,7 @@ Planner / Generator / Evaluator による自律開発パイプライン。1〜4�
 - `agents/planner.md` — 短いプロンプトを `docs/spec.md`（機能一覧＋スプリント計画＋測定可能な受け入れ基準）に展開する
 - `agents/generator.md` — 1スプリント分だけを実装し、自己評価を記録する
 - `agents/evaluator.md` — Playwright MCPで実機検証し、合否を判定する（ファイルは一切書き換えない）
-- `agents/advisor.md` — Codex CLI経由でOpenAIのGPT-6.2 Solに相談する読み取り専用の相談役（合否は決めない）
+- `agents/advisor.md` — Codex CLI経由でOpenAIのGPT-6.2 Astraに相談する読み取り専用の相談役（合否は決めない）
 - `commands/build.md` — 上記エージェントを順番に呼び出すオーケストレーター（`/agent-pipeline:build`）
 - `.mcp.json` — Playwright MCPサーバーの登録
 
@@ -19,13 +19,13 @@ Planner / Generator / Evaluator による自律開発パイプライン。1〜4�
 | planner | `agents/planner.md` | `claude-opus-5-5` |
 | generator | `agents/generator.md` | `claude-sonnet-5-5` |
 | evaluator | `agents/evaluator.md` | `claude-sonnet-5-5` |
-| advisor（窓口） | `agents/advisor.md` | `claude-sonnet-5-5`（中身の相談先は `gpt-6.2-sol`） |
+| advisor（窓口） | `agents/advisor.md` | `claude-sonnet-5-5`（中身の相談先は `gpt-6.2-astra`） |
 
 考える役・判断する役に Opus、手を動かす役に Sonnet を割り当てている。モデルを変える場合は各ファイルの frontmatter の `model:` を書き換える。
 
 ### advisor（相談役）
 
-別系統のモデルの目を入れるため、Codex CLI（`codex exec -m gpt-6.2-sol -s read-only`）を呼ぶ。相談するのは次の3か所だけ:
+別系統のモデルの目を入れるため、Codex CLI（`codex exec -m gpt-6.2-astra -s read-only`）を呼ぶ。相談するのは次の3か所だけ:
 
 1. 仕様書ができた直後の点検（`spec-review`）。結果は `docs/advice/spec-review.md` に保存し、[重大] の指摘があれば停止してユーザーに確認する
 2. FAILで差し戻す前の修正方針の助言（`fix-advice`）。`docs/sprints/sprint-NN.md` に「修正方針の助言」として追記し、generatorが参考にする
@@ -33,7 +33,7 @@ Planner / Generator / Evaluator による自律開発パイプライン。1〜4�
 
 advisorの返答は助言であり、合否はevaluatorの判定だけで決まる。Codex CLIが無い・失敗した場合は `ADVISOR_UNAVAILABLE` を返し、パイプラインは advisor なしで従来どおり進む。
 
-> **検査役（evaluator）自体を GPT-6.2 Sol にする案について（2026-11-25 検証）**: Codex に `-c mcp_servers.playwright...` で Playwright MCP を渡しても、`codex exec` 内でブラウザ操作ツールが使えなかった（`npx` 直接・`cmd /c npx` の両方で不可、Windows 環境）。ブラウザでのクリック検証ができないため採用を見送り、evaluator は Sonnet ＋ Playwright MCP、GPT-6.2 Sol は読み取り専用の advisor として使う構成にしている。
+> **検査役（evaluator）自体を GPT-6.2 Sol にする案について（2026-11-25 検証）**: Codex に `-c mcp_servers.playwright...` で Playwright MCP を渡しても、`codex exec` 内でブラウザ操作ツールが使えなかった（`npx` 直接・`cmd /c npx` の両方で不可、Windows 環境）。ブラウザでのクリック検証ができないため採用を見送り、evaluator は Sonnet ＋ Playwright MCP、GPT 系モデルは読み取り専用の advisor として使う構成にしている（advisor の相談先は 2026-12-03 に gpt-6.2-sol から gpt-6.2-astra に変更）。
 
 > **プラグイン経由のMCPツール名について**: プラグインが`.mcp.json`でバンドルしたMCPサーバーのツール名は、プロジェクト直接登録の場合（`mcp__playwright__*`）とは異なり、`mcp__plugin_<プラグイン名>_<サーバー名>__*`という名前空間になる（実測で確認済み。公式ドキュメントには明記されていない挙動）。`agents/evaluator.md`の`tools:`はこれに合わせて`mcp__plugin_agent-pipeline_playwright__*`としている。プラグイン名を変更する場合はここも合わせて変更すること。
 
@@ -92,7 +92,7 @@ advisorの返答は助言であり、合否はevaluatorの判定だけで決ま�
 
 ## 前提条件
 
-- **Codex CLI（advisorを使う場合）**: `codex` コマンドがインストール・ログイン済みで、`gpt-6.2-sol` が使えること。Claudeとは別にOpenAI側の利用料がかかる。1回の相談に数十秒〜数分かかる。未導入でもパイプライン自体は動く。
+- **Codex CLI（advisorを使う場合）**: `codex` コマンドがインストール・ログイン済みで、`gpt-6.2-astra` が使えること。Claudeとは別にOpenAI側の利用料がかかる。1回の相談に数十秒〜数分かかる。未導入でもパイプライン自体は動く。
 
 - **Playwright MCPの承認**: 対話セッションで初めて`claude`を起動したとき、プロジェクトスコープのMCPサーバーを信頼するか確認するプロンプトが一度表示される。`claude mcp list` で `playwright` が `✔ Connected` になっていることを確認してから `/agent-pipeline:build` を実行すること。`⏸ Pending approval` のままだとevaluatorが動かない。
 - **`bypassPermissions`は避ける**: 無人実行のために `--permission-mode bypassPermissions` / `--dangerously-skip-permissions` を使うと、後述の権限デナイルールがすべてスキップされる。無人実行が必要な場合は `acceptEdits` など、denyルールを尊重するモードを使うこと。
