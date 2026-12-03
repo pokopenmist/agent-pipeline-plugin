@@ -11,6 +11,34 @@ Planner / Generator / Evaluator による自律開発パイプライン。1〜4�
 - `commands/build.md` — 上記エージェントを順番に呼び出すオーケストレーター（`/agent-pipeline:build`）
 - `.mcp.json` — Playwright MCPサーバーの登録
 
+### 構成図
+
+```mermaid
+flowchart TB
+    user(["あなた<br/>/agent-pipeline:build"]) -->|1〜4行の指示| orch["オーケストレーター（進行役）<br/>Opus 5.5 · commands/build.md"]
+
+    orch -->|① 仕様書を作らせる| planner["planner（企画）<br/>Opus 5.5"]
+    orch -->|② 実装させる| generator["generator（実装）<br/>Sonnet 5.5"]
+    orch -->|③ 検査させる| evaluator["evaluator（検査）<br/>Sonnet 5.5"]
+    evaluator -. "FAIL → 差し戻し（最大3回）" .-> generator
+    evaluator -->|Playwright MCP| browser["ブラウザで実機操作<br/>クリック・API・DB確認"]
+
+    orch -->|要所3か所で相談| advisor["advisor（相談役）<br/>Sonnet 5.5 · 窓口"]
+    advisor -->|"codex exec · 読み取り専用<br/>資料を貼り付けて質問"| gpt["GPT-6.2 Astra<br/>OpenAI · 別系統のモデル<br/>助言のみ・合否は決めない"]
+
+    planner -->|書く| spec[("docs/spec.md")]
+    generator -->|実装・自己評価| sprint[("docs/sprints/sprint-NN.md<br/>status · attempt · 評価結果 · 助言")]
+
+    classDef opus fill:#e6f2ef,stroke:#00463c,stroke-width:2px,color:#14201c
+    classDef sonnet fill:#e8f1f8,stroke:#2f6f9f,stroke-width:2px,color:#14201c
+    classDef gptc fill:#e0533d,stroke:#e0533d,color:#ffffff
+    class orch,planner opus
+    class generator,evaluator,advisor sonnet
+    class gpt gptc
+```
+
+緑枠は Opus 5.5、青枠は Sonnet 5.5、朱色は別系統の GPT-6.2 Astra。進捗は `docs/` 配下のファイルだけで管理するので、途中で止まっても再実行で続きから再開する。
+
 ### モデルの割り当て（バージョン固定）
 
 | 役 | ファイル | モデル |
