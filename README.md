@@ -25,7 +25,7 @@ Planner / Generator / Evaluator による自律開発パイプライン。1〜4�
 
 ### advisor（相談役）
 
-別系統のモデルの目を入れるため、Codex CLI（`codex exec -m gpt-6.2-astra -s read-only`）を呼ぶ。相談するのは次の3か所だけ:
+別系統のモデルの目を入れるため、Codex CLI（`codex exec -m gpt-6.2-astra -s read-only -c web_search="disabled"`）を呼ぶ。Windows の Codex は `-s read-only` だとコマンドを一切実行できずファイルを読めないため、窓口の Claude が `docs/spec.md`・`sprint-NN.md`・関連ソース（最大4ファイル、大きいファイルは該当箇所のみ）を読んで相談文に貼り付け、Codex には貼った資料だけで答えさせる（`.env` など秘密情報は貼らない）。相談するのは次の3か所だけ:
 
 1. 仕様書ができた直後の点検（`spec-review`）。結果は `docs/advice/spec-review.md` に保存し、[重大] の指摘があれば停止してユーザーに確認する
 2. FAILで差し戻す前の修正方針の助言（`fix-advice`）。`docs/sprints/sprint-NN.md` に「修正方針の助言」として追記し、generatorが参考にする
