@@ -38,7 +38,9 @@ model: claude-opus-5-5
 対象スプリントNについて:
 
 1. `attempt` を確認する。`attempt >= 3` かつ直前の判定が `fail` の場合はStep 4（停止）に進む。
+   - 最新attemptの「実装内容 (Attempt M)」があるのに、対応する「評価結果 (Attempt M)」が無い場合は、前回の実行がevaluatorの前で中断している。generatorは呼ばずに3から進める（attemptを無駄に消費しないため）。
 2. Agentツールで `subagent_type: "agent-pipeline:generator"` を起動する。対象スプリント番号を渡す。
+   - 差し戻し（このスプリントのgeneratorを、今回の実行の中で既に起動している）の場合は、新しく起動せず、SendMessage でそのgeneratorに続きを依頼する（評価結果と助言を追記したことを伝える）。続きを依頼できない場合だけ新しく起動する。
 3. Agentツールで `subagent_type: "agent-pipeline:evaluator"` を起動する。対象スプリント番号を渡す。
 4. evaluatorの最終報告（PASS/FAIL判定と基準ごとの詳細）を、あなた自身が `docs/sprints/sprint-NN.md` の末尾に「評価結果」セクションとして追記する（evaluatorはファイルを書かないため、あなたが転記する）。
 5. `docs/sprints/sprint-NN.md` のfrontmatterを更新する:
@@ -66,8 +68,8 @@ model: claude-opus-5-5
 
 ## 全体を通して守ること
 
-- 各スプリントのGenerator・Evaluatorは1回の試行につき1回のAgent呼び出しとする（不要な多重起動をしない）。
-- advisorを呼ぶのはStep 1.5・Step 3の6・Step 4の3か所だけ。それ以外の場面では呼ばない。
+- 各スプリントのGenerator・Evaluatorは1回の試行につき1回の呼び出しとする（差し戻し時のgeneratorはSendMessageによる続行を含む。不要な多重起動をしない）。
+- advisorを呼ぶのはStep 1.5・Step 3の6・Step 4の1の3か所だけ。それ以外の場面では呼ばない。
 - advisorの返答は助言であり、合否はevaluatorの判定だけで決める。advisorの返答を理由に判定を変えない。
 - `docs/sprints/sprint-NN.md` の「評価結果」「修正方針の助言」セクションとfrontmatterの`status`以外は書き換えない（実装内容・自己評価はgeneratorが書いたものをそのまま残す）。
 - 進捗はこのコマンドを再度実行すれば、`docs/sprints/*.md` のfrontmatterから自動的に再開される。
